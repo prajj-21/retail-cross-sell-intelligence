@@ -32,7 +32,7 @@ resources:
           python_wheel_task:
             package_name: rcsi
             entry_point: rcsi-pipeline
-            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--stages", "assess_silver", "--run-id", "{{job.run_id}}"]
+            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--schema-prefix", "${var.schema_prefix}", "--stages", "assess_silver", "--run-id", "{{job.run_id}}"]
         - task_key: monitoring
           depends_on:
             - task_key: assess_silver
@@ -42,4 +42,4 @@ resources:
           python_wheel_task:
             package_name: rcsi
             entry_point: rcsi-pipeline
-            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--stages", "monitoring", "--run-id", "{{job.run_id}}"]
+            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--schema-prefix", "${var.schema_prefix}", "--stages", "monitoring", "--run-id", "{{job.run_id}}"]

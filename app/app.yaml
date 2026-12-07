@@ -10,7 +10,9 @@ env:
   - name: DATABRICKS_WAREHOUSE_ID
     valueFrom: sql-warehouse          # app resource key (declared in resources/app.app.yml)
   - name: RCSI_CATALOG
-    value: "retail_cross_sell_demo"   # must match the bundle variable `catalog`
+    value: "retail_cross_sell_demo"   # must match the catalog the pipeline wrote to
+  - name: RCSI_SCHEMA_PREFIX
+    value: "rcsi_"                    # must match the schema prefix the pipeline used
   # Enable after deploying the endpoint and uncommenting the resource in resources/app.app.yml:
   # - name: RCSI_SERVING_ENDPOINT
   #   valueFrom: serving-endpoint

@@ -62,7 +62,11 @@ def main(argv=None):
     ap.add_argument("--customer", default=None)
     ap.add_argument("--top-k", type=int, default=5)
     ap.add_argument("--catalog", default=None)
+    ap.add_argument("--schema-prefix", default=None)
     a = ap.parse_args(argv)
+    if a.schema_prefix is not None:
+        import os
+        os.environ["RCSI_SCHEMA_PREFIX"] = a.schema_prefix
     cfg = load_config(a.config, {"storage": {"backend": "databricks", **({"catalog": a.catalog} if a.catalog else {})}})
     if a.action == "deploy":
         print(deploy(cfg, a.version))

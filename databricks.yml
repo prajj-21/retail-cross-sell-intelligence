@@ -25,6 +25,9 @@ variables:
   catalog:
     description: Unity Catalog catalog for all POC schemas
     default: retail_cross_sell_demo
+  schema_prefix:
+    description: Prefix for all POC schemas (keeps them unique in a shared catalog)
+    default: rcsi_
   config_name:
     description: Config file under configs/ (demo | smoke_test | client)
     default: demo
@@ -47,15 +50,24 @@ targets:
     default: true
     mode: development
     variables:
-      config_name: smoke_test        # fast first deployment; switch to demo for the full-volume demo
+      schema_prefix:
+    description: Prefix for all POC schemas (keeps them unique in a shared catalog)
+    default: rcsi_
+  config_name: smoke_test        # fast first deployment; switch to demo for the full-volume demo
   demo:
     mode: development
     variables:
-      config_name: demo
+      schema_prefix:
+    description: Prefix for all POC schemas (keeps them unique in a shared catalog)
+    default: rcsi_
+  config_name: demo
   prod:
     mode: production
     workspace:
       root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
     variables:
       app_name: rcsi-cross-sell
-      config_name: demo
+      schema_prefix:
+    description: Prefix for all POC schemas (keeps them unique in a shared catalog)
+    default: rcsi_
+  config_name: demo

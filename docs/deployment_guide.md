@@ -60,7 +60,7 @@ If you use a catalog other than `retail_cross_sell_demo`, also change `RCSI_CATA
 3. Workspace → Create → **Git folder** → paste the repo URL.
 4. SQL editor: `CREATE CATALOG IF NOT EXISTS retail_cross_sell_demo;` (or use an existing catalog you own). Set your
    SQL warehouse's auto-stop to 10 minutes.
-5. Open `notebooks/99_bootstrap_end_to_end`, attach **Serverless**, set widgets `config = smoke_test`,
+5. Open `notebooks/99_bootstrap_end_to_end`, attach **Serverless**, set widgets `config = smoke_test`, `schema_prefix = rcsi_` (keeps schemas unique in a shared catalog),
    `catalog = <your catalog>`, **Run all** (billed only while it runs; ~5–10 min incl. package install).
 6. Open `notebooks/13_prepare_app`, Run all (free) and follow the printed UI steps to create and deploy the app.
 7. Optional, billable: `notebooks/10_model_serving` for the online endpoint — delete it afterwards.

@@ -15,14 +15,15 @@ storage:
   backend: ${RCSI_STORAGE_BACKEND:local}
   local_root: ${RCSI_LOCAL_ROOT:./lakehouse}
   catalog: ${RCSI_CATALOG:retail_cross_sell_demo}
+  # RCSI_SCHEMA_PREFIX (e.g. rcsi_) keeps POC schemas unique inside a SHARED catalog.
   schemas:
-    landing: landing          # where the synthetic "source system" writes
-    bronze: bronze
-    silver: silver
-    gold: gold
-    ml: ml
-    serving: serving
-    monitoring: monitoring
+    landing: ${RCSI_SCHEMA_PREFIX:}landing          # where the synthetic "source system" writes
+    bronze: ${RCSI_SCHEMA_PREFIX:}bronze
+    silver: ${RCSI_SCHEMA_PREFIX:}silver
+    gold: ${RCSI_SCHEMA_PREFIX:}gold
+    ml: ${RCSI_SCHEMA_PREFIX:}ml
+    serving: ${RCSI_SCHEMA_PREFIX:}serving
+    monitoring: ${RCSI_SCHEMA_PREFIX:}monitoring
 
 source:
   # synthetic -> tables produced by data_generator (landing schema)

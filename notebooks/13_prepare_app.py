@@ -9,8 +9,10 @@
 # COMMAND ----------
 
 import os, shutil
-dbutils.widgets.text("catalog", "retail_cross_sell_demo", "Unity Catalog catalog used by the pipeline")
+dbutils.widgets.text("catalog", "db_certification", "Unity Catalog catalog used by the pipeline")
+dbutils.widgets.text("schema_prefix", "rcsi_", "Schema prefix used by the pipeline")
 CATALOG = dbutils.widgets.get("catalog")
+PFX = dbutils.widgets.get("schema_prefix")
 ROOT = os.path.abspath("..")
 APP = os.path.join(ROOT, "app")
 VENDOR = os.path.join(APP, "_vendor")
@@ -27,6 +29,7 @@ path = os.path.join(APP, "app.yaml")
 txt = open(path).read()
 import re
 txt = re.sub(r'(- name: RCSI_CATALOG\n\s+value: )"[^"]*"', rf'\1"{CATALOG}"', txt)
+txt = re.sub(r'(- name: RCSI_SCHEMA_PREFIX\n\s+value: )"[^"]*"', rf'\1"{PFX}"', txt)
 open(path, "w").write(txt)
 print(txt)
 
@@ -38,7 +41,7 @@ print(f"""Next steps in the UI (creating the app is free; a RUNNING app is bille
    -> resource key MUST be:  sql-warehouse
 3. Create, then Deploy -> source code path:  {APP}
 4. Grant the app's service principal read access (run in SQL editor; principal name is shown on the app page):
-   GRANT USE CATALOG ON CATALOG {CATALOG} TO `<app-service-principal>`;
-   GRANT USE SCHEMA, SELECT ON SCHEMA {CATALOG}.silver TO `<app-service-principal>`;   -- repeat for gold, ml, serving, monitoring
-   GRANT EXECUTE ON MODEL {CATALOG}.ml.cross_sell_recommender TO `<app-service-principal>`;   -- for live in-app inference
+   GRANT USE CATALOG ON CATALOG {CATALOG} TO `<app-service-principal>`;   -- may already be granted in a shared catalog
+   GRANT USE SCHEMA, SELECT ON SCHEMA {CATALOG}.{PFX}silver TO `<app-service-principal>`;   -- repeat for {PFX}gold, {PFX}ml, {PFX}serving, {PFX}monitoring
+   GRANT EXECUTE ON MODEL {CATALOG}.{PFX}ml.cross_sell_recommender TO `<app-service-principal>`;   -- for live in-app inference
 5. After the demo: Apps -> your app -> Stop  (stops the hourly charge)""")

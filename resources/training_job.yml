@@ -28,7 +28,7 @@ resources:
           python_wheel_task:
             package_name: rcsi
             entry_point: rcsi-pipeline
-            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--stages", "assess_bronze", "--run-id", "{{job.run_id}}"]
+            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--schema-prefix", "${var.schema_prefix}", "--stages", "assess_bronze", "--run-id", "{{job.run_id}}"]
         - task_key: prepare_silver
           depends_on:
             - task_key: assess_bronze
@@ -38,7 +38,7 @@ resources:
           python_wheel_task:
             package_name: rcsi
             entry_point: rcsi-pipeline
-            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--stages", "prepare_silver", "--run-id", "{{job.run_id}}"]
+            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--schema-prefix", "${var.schema_prefix}", "--stages", "prepare_silver", "--run-id", "{{job.run_id}}"]
         - task_key: assess_silver
           depends_on:
             - task_key: prepare_silver
@@ -48,7 +48,7 @@ resources:
           python_wheel_task:
             package_name: rcsi
             entry_point: rcsi-pipeline
-            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--stages", "assess_silver", "--run-id", "{{job.run_id}}"]
+            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--schema-prefix", "${var.schema_prefix}", "--stages", "assess_silver", "--run-id", "{{job.run_id}}"]
         - task_key: eda
           depends_on:
             - task_key: assess_silver
@@ -58,7 +58,7 @@ resources:
           python_wheel_task:
             package_name: rcsi
             entry_point: rcsi-pipeline
-            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--stages", "eda", "--run-id", "{{job.run_id}}"]
+            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--schema-prefix", "${var.schema_prefix}", "--stages", "eda", "--run-id", "{{job.run_id}}"]
         - task_key: features
           depends_on:
             - task_key: assess_silver
@@ -68,7 +68,7 @@ resources:
           python_wheel_task:
             package_name: rcsi
             entry_point: rcsi-pipeline
-            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--stages", "features", "--run-id", "{{job.run_id}}"]
+            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--schema-prefix", "${var.schema_prefix}", "--stages", "features", "--run-id", "{{job.run_id}}"]
         - task_key: train
           depends_on:
             - task_key: features
@@ -78,4 +78,4 @@ resources:
           python_wheel_task:
             package_name: rcsi
             entry_point: rcsi-pipeline
-            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--stages", "train", "--run-id", "{{job.run_id}}"]
+            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--schema-prefix", "${var.schema_prefix}", "--stages", "train", "--run-id", "{{job.run_id}}"]

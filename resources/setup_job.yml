@@ -28,7 +28,7 @@ resources:
           python_wheel_task:
             package_name: rcsi
             entry_point: rcsi-pipeline
-            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--stages", "setup", "--run-id", "{{job.run_id}}"]
+            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--schema-prefix", "${var.schema_prefix}", "--stages", "setup", "--run-id", "{{job.run_id}}"]
         - task_key: generate_data
           depends_on:
             - task_key: setup
@@ -38,7 +38,7 @@ resources:
           python_wheel_task:
             package_name: rcsi
             entry_point: rcsi-pipeline
-            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--stages", "generate_data", "--run-id", "{{job.run_id}}"]
+            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--schema-prefix", "${var.schema_prefix}", "--stages", "generate_data", "--run-id", "{{job.run_id}}"]
         - task_key: ingest_bronze
           depends_on:
             - task_key: generate_data
@@ -48,4 +48,4 @@ resources:
           python_wheel_task:
             package_name: rcsi
             entry_point: rcsi-pipeline
-            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--stages", "ingest_bronze", "--run-id", "{{job.run_id}}"]
+            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--schema-prefix", "${var.schema_prefix}", "--stages", "ingest_bronze", "--run-id", "{{job.run_id}}"]

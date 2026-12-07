@@ -1,10 +1,10 @@
 # Unity Catalog schemas managed by the bundle (the catalog itself is created by an admin or the setup task).
 resources:
   schemas:
-    rcsi_landing: {catalog_name: "${var.catalog}", name: landing, comment: "Synthetic source system (POC)"}
-    rcsi_bronze: {catalog_name: "${var.catalog}", name: bronze, comment: "Contract-mapped raw copies"}
-    rcsi_silver: {catalog_name: "${var.catalog}", name: silver, comment: "Cleaned, standardised, quarantined"}
-    rcsi_gold: {catalog_name: "${var.catalog}", name: gold, comment: "Features, associations, EDA outputs"}
-    rcsi_ml: {catalog_name: "${var.catalog}", name: ml, comment: "Evaluation, selection, registry log; UC model"}
-    rcsi_serving: {catalog_name: "${var.catalog}", name: serving, comment: "Published recommendation signals"}
-    rcsi_monitoring: {catalog_name: "${var.catalog}", name: monitoring, comment: "Run logs, DQ, drift"}
+    rcsi_landing: {catalog_name: "${var.catalog}", name: "${var.schema_prefix}landing", comment: "Synthetic source system (POC)"}
+    rcsi_bronze: {catalog_name: "${var.catalog}", name: "${var.schema_prefix}bronze", comment: "Contract-mapped raw copies"}
+    rcsi_silver: {catalog_name: "${var.catalog}", name: "${var.schema_prefix}silver", comment: "Cleaned, standardised, quarantined"}
+    rcsi_gold: {catalog_name: "${var.catalog}", name: "${var.schema_prefix}gold", comment: "Features, associations, EDA outputs"}
+    rcsi_ml: {catalog_name: "${var.catalog}", name: "${var.schema_prefix}ml", comment: "Evaluation, selection, registry log; UC model"}
+    rcsi_serving: {catalog_name: "${var.catalog}", name: "${var.schema_prefix}serving", comment: "Published recommendation signals"}
+    rcsi_monitoring: {catalog_name: "${var.catalog}", name: "${var.schema_prefix}monitoring", comment: "Run logs, DQ, drift"}

@@ -159,7 +159,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--run-id", default=None)
     ap.add_argument("--backend", default=None, choices=["local", "databricks"])
     ap.add_argument("--catalog", default=None, help="override storage.catalog (Unity Catalog catalog name)")
+    ap.add_argument("--schema-prefix", default=None,
+                    help="prefix for every POC schema, e.g. rcsi_ (use in shared catalogs)")
     a = ap.parse_args(argv)
+    if a.schema_prefix is not None:
+        import os
+        os.environ["RCSI_SCHEMA_PREFIX"] = a.schema_prefix
     run(a.config, a.job, a.stages.split(",") if a.stages else None, a.run_id, a.backend, catalog=a.catalog)
     return 0
 

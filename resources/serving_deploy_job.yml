@@ -27,4 +27,4 @@ resources:
           python_wheel_task:
             package_name: rcsi
             entry_point: rcsi-serving
-            parameters: ["deploy", "--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--catalog", "${var.catalog}"]
+            parameters: ["deploy", "--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--catalog", "${var.catalog}", "--schema-prefix", "${var.schema_prefix}"]
