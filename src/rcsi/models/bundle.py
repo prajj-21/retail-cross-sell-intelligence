@@ -24,6 +24,7 @@ from ..features.build import (SilverData, customer_category_affinity, customer_p
                               product_features)
 from .als import ALSRecommender
 from .association import AssociationRecommender
+from ..common.storage import to_parquet_safe
 from .base import TrainingData
 from .hybrid import HybridRecommender
 from .popularity import PopularityRecommender
@@ -65,7 +66,7 @@ class ModelBundle:
             shutil.rmtree(path)
         path.mkdir(parents=True)
         for name in ["products", "customers", "history", "category_affinity"]:
-            getattr(self, name).to_parquet(path / f"{name}.parquet", index=False)
+            to_parquet_safe(getattr(self, name), path / f"{name}.parquet")
         self.popularity.save(path / "popularity")
         self.association.save(path / "association")
         self.als.save(path / "als")

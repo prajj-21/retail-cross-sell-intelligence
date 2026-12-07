@@ -72,3 +72,24 @@ def test_bundle_save_load_identical_recommendations(bundle, tmp_path):
     b = RecommendationEngine(b2).recommend(ids, "hybrid", 5, run_id="x")
     pd.testing.assert_frame_equal(a.drop(columns=["generated_at", "valid_until"]),
                                   b.drop(columns=["generated_at", "valid_until"]))
+
+
+def test_bundle_saves_when_inputs_carry_databricks_attrs(silver, cfg, tmp_path):
+    """Regression: on Databricks, toPandas() attaches non-JSON objects (PlanMetrics) to df.attrs,
+    which made to_parquet fail while saving the model bundle."""
+    import copy
+    from rcsi.features.build import SilverData
+    from rcsi.models.bundle import build_bundle
+
+    class PlanMetrics:  # stand-in for the Spark Connect object
+        pass
+
+    frames = {k: getattr(silver, k).copy() for k in ["customers", "products", "transactions", "returns",
+                                                     "engagement", "inventory", "stores"]}
+    for df in frames.values():
+        df.attrs["metrics"] = PlanMetrics()
+    with pytest.raises(TypeError):              # proves the stand-in reproduces the failure
+        frames["products"].to_parquet(tmp_path / "x.parquet")
+    sd = SilverData(**frames)
+    b, _ = build_bundle(sd, sd.data_end, cfg, als_params={"factors": 4, "iterations": 2})
+    ModelBundle.load(b.save(tmp_path / "bundle"))   # must not raise

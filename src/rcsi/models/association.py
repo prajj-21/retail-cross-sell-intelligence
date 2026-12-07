@@ -33,6 +33,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from ..common.storage import to_parquet_safe
 from .base import Recommender, TrainingData
 
 
@@ -182,7 +183,7 @@ class AssociationRecommender(Recommender):
 
     def _save(self, path: Path) -> None:
         for name in ["product_rules", "subcat_rules", "subcat_top_products", "history", "products"]:
-            getattr(self, name).to_parquet(path / f"{name}.parquet", index=False)
+            to_parquet_safe(getattr(self, name), path / f"{name}.parquet")
 
     def _load(self, path: Path) -> None:
         for name in ["product_rules", "subcat_rules", "subcat_top_products", "history", "products"]:

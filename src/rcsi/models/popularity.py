@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from ..common.storage import to_parquet_safe
 from .base import Recommender, TrainingData
 
 
@@ -74,8 +75,8 @@ class PopularityRecommender(Recommender):
                 .groupby("customer_id").head(top_n).reset_index(drop=True))
 
     def _save(self, path: Path) -> None:
-        self.global_scores.to_parquet(path / "global_scores.parquet", index=False)
-        self.segment_scores.to_parquet(path / "segment_scores.parquet", index=False)
+        to_parquet_safe(self.global_scores, path / "global_scores.parquet")
+        to_parquet_safe(self.segment_scores, path / "segment_scores.parquet")
 
     def _load(self, path: Path) -> None:
         self.global_scores = pd.read_parquet(path / "global_scores.parquet")

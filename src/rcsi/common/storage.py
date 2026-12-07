@@ -31,6 +31,23 @@ class TableNotFoundError(LookupError):
     pass
 
 
+def clean_attrs(df: pd.DataFrame) -> pd.DataFrame:
+    """Drop pandas ``DataFrame.attrs`` metadata.
+
+    On Databricks (Spark Connect) ``toPandas()`` attaches non-JSON objects such as ``PlanMetrics``
+    to ``df.attrs``; pandas' ``to_parquet`` then fails trying to JSON-encode them, and attrs also
+    propagate through merges. We never use attrs, so they are cleared at every boundary.
+    """
+    df.attrs = {}
+    return df
+
+
+def to_parquet_safe(df: pd.DataFrame, path, **kw) -> None:
+    out = df.copy(deep=False)
+    out.attrs = {}
+    out.to_parquet(path, index=False, **kw)
+
+
 class TableStore(abc.ABC):
     def __init__(self, catalog: str, schemas: dict[str, str]):
         self.catalog = catalog
@@ -95,7 +112,7 @@ class LocalParquetStore(TableStore):
         elif mode not in ("overwrite", "append"):
             raise ValueError(f"Unsupported write mode: {mode}")
         tmp = p.with_suffix(".tmp")
-        df.to_parquet(tmp, index=False)          # write-then-rename = atomic replace
+        to_parquet_safe(df, tmp)                 # write-then-rename = atomic replace
         tmp.replace(p)
         return len(df)
 
@@ -140,7 +157,7 @@ class DatabricksSparkStore(TableStore):
         sdf = self.spark.table(self.fqn(layer, name))
         if columns:
             sdf = sdf.select(*columns)
-        return sdf.toPandas()
+        return clean_attrs(sdf.toPandas())
 
     def write(self, df, layer, name, mode="overwrite"):
         df = df.copy()
@@ -187,7 +204,7 @@ class DatabricksSqlStore(TableStore):
                                credentials_provider=lambda: self._cfg.authenticate) as conn:
             with conn.cursor() as cur:
                 cur.execute(q)
-                return cur.fetchall_arrow().to_pandas()
+                return clean_attrs(cur.fetchall_arrow().to_pandas())
 
     def read(self, layer, name, columns=None):
         cols = ", ".join(f"`{c}`" for c in columns) if columns else "*"

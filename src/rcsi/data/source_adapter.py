@@ -49,7 +49,8 @@ def _read_source(cfg: Config, store: TableStore, entity: str) -> pd.DataFrame | 
             spark = SparkSession.builder.getOrCreate()
         if not spark.catalog.tableExists(table):
             return None
-        return spark.table(table).toPandas()
+        from ..common.storage import clean_attrs
+        return clean_attrs(spark.table(table).toPandas())
     raise ValueError(f"Unsupported source.type '{src_type}'")
 
 

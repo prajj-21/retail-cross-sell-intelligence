@@ -31,7 +31,11 @@ PFX = os.environ["RCSI_SCHEMA_PREFIX"]
 print("Config:", CONFIG, "| catalog:", CAT, "| schemas:", list(cfg.section("storage.schemas").values()))
 # COMMAND ----------
 
-ctx = run(CONFIG, job="all", backend="databricks", spark=spark)
+# Leave 'stages' empty to run everything. To resume after a failure, list the remaining stages, e.g.
+#   train,batch_inference,activation,monitoring
+dbutils.widgets.text("stages", "", "Stages to run (empty = all)")
+STAGES = [s.strip() for s in dbutils.widgets.get("stages").split(",") if s.strip()] or None
+ctx = run(CONFIG, job="all", stages=STAGES, backend="databricks", spark=spark)
 # COMMAND ----------
 
 display(spark.sql(f"SELECT task_name, status, duration_seconds, rows_in, rows_out, message FROM {CAT}.{PFX}monitoring.pipeline_runs WHERE run_id = '{ctx.run_id}' ORDER BY started_at"))
