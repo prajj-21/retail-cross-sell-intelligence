@@ -1,0 +1,61 @@
+# Databricks Declarative Automation Bundle — Retail Cross-Sell Intelligence POC
+#
+#   databricks bundle validate --strict -t dev
+#   databricks bundle deploy -t dev
+#   databricks bundle run rcsi_setup_job -t dev
+#   databricks bundle run rcsi_training_job -t dev
+#   databricks bundle run rcsi_inference_job -t dev
+#
+# The catalog named by var `catalog` must exist before deploy (see docs/deployment_guide.md).
+# STATUS: authored against the documented bundle schema; NOT validated or deployed while building
+# this POC (no Databricks CLI/workspace access in the build environment). See BUILD_STATUS.md.
+bundle:
+  name: retail-cross-sell-intelligence
+
+include:
+  - resources/*.yml
+
+artifacts:
+  rcsi_wheel:
+    type: whl
+    build: python -m pip wheel . --no-deps -w dist
+    path: .
+
+variables:
+  catalog:
+    description: Unity Catalog catalog for all POC schemas
+    default: retail_cross_sell_demo
+  config_name:
+    description: Config file under configs/ (demo | smoke_test | client)
+    default: demo
+  warehouse_id:
+    description: >-
+      ID of an existing SQL warehouse the app uses to read tables. Find it with
+      `databricks warehouses list` and pass --var="warehouse_id=<id>".
+  serving_endpoint_name:
+    description: Model Serving endpoint name (must match serving.endpoint_name in the config)
+    default: rcsi-cross-sell-recommender
+  app_name:
+    description: "App name: lowercase letters, digits, hyphens; max 30 characters"
+    default: rcsi-${workspace.current_user.domain_friendly_name}
+  notification_email:
+    description: Address for job failure notifications
+    default: ${workspace.current_user.userName}
+
+targets:
+  dev:
+    default: true
+    mode: development
+    variables:
+      config_name: smoke_test        # fast first deployment; switch to demo for the full-volume demo
+  demo:
+    mode: development
+    variables:
+      config_name: demo
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      app_name: rcsi-cross-sell
+      config_name: demo

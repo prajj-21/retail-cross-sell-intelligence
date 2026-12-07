@@ -1,0 +1,22 @@
+# Databricks App — Retail Cross-Sell Intelligence (Streamlit).
+# Run scripts/package_app.sh first: it vendors src/rcsi + configs into app/_vendor (the app only receives app/).
+# The app's service principal needs: USE CATALOG/SCHEMA + SELECT on the POC schemas, CAN_USE on the warehouse,
+# CAN_QUERY on the serving endpoint only if you enable it below (UC grants in docs/deployment_guide.md).
+# NOTE: a running app is billed per hour. Stop it after demos: databricks apps stop <app-name>
+resources:
+  apps:
+    rcsi_app:
+      name: ${var.app_name}
+      description: "Retail Cross-Sell Intelligence — internal POC on synthetic data"
+      source_code_path: ../app
+      resources:
+        - name: sql-warehouse
+          description: SQL warehouse for reading Unity Catalog tables
+          sql_warehouse:
+            id: ${var.warehouse_id}
+            permission: CAN_USE
+        # Optional — only after rcsi_serving_deploy_job has created the endpoint:
+        # - name: serving-endpoint
+        #   serving_endpoint:
+        #     name: ${var.serving_endpoint_name}
+        #     permission: CAN_QUERY

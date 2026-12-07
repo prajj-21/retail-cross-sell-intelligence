@@ -1,0 +1,37 @@
+# Proves the pipeline is NOT coupled to the synthetic generator's column names.
+# scripts/make_alt_schema_source.py exports the synthetic landing tables as CSV files
+# with renamed columns (a "different source system"). This config maps them back to
+# the internal contract through the source adapter only.
+extends: smoke_test.yaml
+
+project:
+  environment: alt_schema_demo
+
+storage:
+  local_root: ${RCSI_LOCAL_ROOT:./lakehouse_alt}
+  catalog: retail_cross_sell_alt
+
+source:
+  type: files
+  file_format: csv
+  tables:
+    customers: ${RCSI_EXTERNAL_DIR:./lakehouse_alt/_external}/crm_customers.csv
+    products: ${RCSI_EXTERNAL_DIR:./lakehouse_alt/_external}/article_master.csv
+    transactions: ${RCSI_EXTERNAL_DIR:./lakehouse_alt/_external}/pos_sales_lines.csv
+    stores: ${RCSI_EXTERNAL_DIR:./lakehouse_alt/_external}/site_master.csv
+    inventory: ${RCSI_EXTERNAL_DIR:./lakehouse_alt/_external}/stock_snapshot.csv
+    returns: ${RCSI_EXTERNAL_DIR:./lakehouse_alt/_external}/returns.csv
+    engagement: ${RCSI_EXTERNAL_DIR:./lakehouse_alt/_external}/web_events.csv
+  column_mapping:
+    customers: {customer_id: cust_no, registration_date: enrol_dt, age_group: age_band, city: city_nm, region: zone, loyalty_tier: tier, preferred_channel: pref_channel, whatsapp_opt_in: wa_consent}
+    products: {product_id: sku, product_name: sku_desc, category: dept, subcategory: class_nm, brand: brand_nm, price: mrp, price_segment: price_band, active_status: is_active, launch_date: launch_dt}
+    transactions: {transaction_id: line_id, order_id: bill_no, customer_id: cust_no, product_id: sku, store_id: site_cd, transaction_date: bill_dt, quantity: qty, unit_price: mrp, discount: disc_amt, net_amount: net_sales, sales_channel: channel}
+    stores: {store_id: site_cd, store_name: site_nm, city: city_nm, region: zone, store_type: format}
+    inventory: {product_id: sku, store_id: site_cd, available_quantity: soh_qty, availability_status: stock_flag, last_updated: snapshot_ts}
+    returns: {return_id: rtn_id, transaction_id: line_id, product_id: sku, return_date: rtn_dt, returned_quantity: rtn_qty, return_reason: rtn_reason}
+    engagement: {customer_id: cust_no, product_id: sku, event_type: evt, event_timestamp: evt_ts, engagement_channel: platform}
+
+mlflow:
+  local_tracking_uri: ${RCSI_MLFLOW_URI:sqlite:///lakehouse_alt/mlflow.db}
+  local_artifact_root: ${RCSI_MLFLOW_ARTIFACTS:./lakehouse_alt/mlartifacts}
+  experiment_name: retail-cross-sell-intelligence-alt

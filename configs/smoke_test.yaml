@@ -1,0 +1,41 @@
+# Smoke-test configuration: inherits demo.yaml, shrinks volumes and tuning grids
+# so the full end-to-end workflow runs in well under a minute.
+extends: demo.yaml
+
+project:
+  environment: smoke_test
+
+storage:
+  local_root: ${RCSI_LOCAL_ROOT:./lakehouse_smoke}
+  catalog: ${RCSI_CATALOG:retail_cross_sell_smoke}
+
+synthetic:
+  seed: 123
+  n_customers: 800
+  n_products: 120
+  n_stores: 6
+  target_transaction_lines: 8000
+
+models:
+  association:
+    min_pair_count: 2
+  als:
+    factors: 8
+    iterations: 6
+    tuning_grid:
+      factors: [8]
+      regularization: [0.1]
+      alpha: [20.0]
+  hybrid:
+    tuning_grid:
+      - {als: 0.45, association: 0.35, popularity: 0.05, category_affinity: 0.15}
+
+evaluation:
+  guardrails:
+    min_customer_coverage: 0.90
+    min_catalog_coverage: 0.01
+
+mlflow:
+  local_tracking_uri: ${RCSI_MLFLOW_URI:sqlite:///lakehouse_smoke/mlflow.db}
+  local_artifact_root: ${RCSI_MLFLOW_ARTIFACTS:./lakehouse_smoke/mlartifacts}
+  experiment_name: retail-cross-sell-intelligence-smoke

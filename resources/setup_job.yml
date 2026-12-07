@@ -1,0 +1,51 @@
+# Lakeflow Job — RCSI · 1 · Setup and synthetic data generation
+# Serverless compute; each task runs one idempotent pipeline stage from the rcsi wheel.
+# All tasks share the job run id so monitoring.pipeline_runs groups them.
+resources:
+  jobs:
+    rcsi_setup_job:
+      name: "RCSI · 1 · Setup and synthetic data generation"
+      description: "Creates schemas, generates the synthetic source system (landing) and ingests Bronze. Idempotent: overwrites derived tables."
+      tags:
+        project: retail-cross-sell-intelligence
+        poc: synthetic-data
+      max_concurrent_runs: 1
+      email_notifications:
+        on_failure:
+          - ${var.notification_email}
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "4"
+            dependencies:
+              - ../dist/*.whl
+              - databricks-sdk>=0.30
+      tasks:
+        - task_key: setup
+          environment_key: default
+          max_retries: 1
+          min_retry_interval_millis: 60000
+          python_wheel_task:
+            package_name: rcsi
+            entry_point: rcsi-pipeline
+            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--stages", "setup", "--run-id", "{{job.run_id}}"]
+        - task_key: generate_data
+          depends_on:
+            - task_key: setup
+          environment_key: default
+          max_retries: 1
+          min_retry_interval_millis: 60000
+          python_wheel_task:
+            package_name: rcsi
+            entry_point: rcsi-pipeline
+            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--stages", "generate_data", "--run-id", "{{job.run_id}}"]
+        - task_key: ingest_bronze
+          depends_on:
+            - task_key: generate_data
+          environment_key: default
+          max_retries: 1
+          min_retry_interval_millis: 60000
+          python_wheel_task:
+            package_name: rcsi
+            entry_point: rcsi-pipeline
+            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--stages", "ingest_bronze", "--run-id", "{{job.run_id}}"]

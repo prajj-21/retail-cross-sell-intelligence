@@ -1,0 +1,20 @@
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.venv/
+# local lakehouse outputs & MLflow stores (regenerate with the pipeline)
+lakehouse/
+lakehouse_smoke/
+lakehouse_alt/
+mlruns/
+*.db
+# Databricks
+.databricks/
+app/_vendor/
+# secrets
+.env
+*.pem
+.databrickscfg

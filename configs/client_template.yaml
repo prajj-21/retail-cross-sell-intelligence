@@ -1,0 +1,86 @@
+# =============================================================================
+# CLIENT DATA TEMPLATE — copy to configs/client.yaml and fill in after data discovery.
+# Inherits every default from demo.yaml; only override what differs.
+# See docs/client_onboarding.md for the full procedure.
+# =============================================================================
+extends: demo.yaml
+
+project:
+  environment: client_poc
+
+storage:
+  backend: databricks
+  catalog: ${RCSI_CATALOG:retail_cross_sell_client}
+
+source:
+  # delta: read existing Unity Catalog tables (fully-qualified names)
+  # files: read CSV/Parquet from a Volume path, e.g. /Volumes/<cat>/<schema>/<vol>/orders.csv
+  type: delta
+  file_format: parquet
+  tables:
+    customers: client_catalog.crm.customer_master
+    products: client_catalog.merch.article_master
+    transactions: client_catalog.pos.sales_line
+    stores: client_catalog.retail.store_master
+    inventory: client_catalog.supply.stock_snapshot
+    returns: client_catalog.pos.returns
+    engagement: client_catalog.digital.clickstream_events   # optional: remove if unavailable
+  # Map CONTRACT column (left) -> CLIENT column (right). Only list columns whose names differ.
+  # The contract is defined in src/rcsi/data/contracts.py.
+  column_mapping:
+    customers:
+      customer_id: CUST_ID
+      registration_date: ENROL_DT
+      age_group: AGE_BAND
+      city: CITY_NM
+      region: ZONE
+      loyalty_tier: TIER_CD
+      preferred_channel: PREF_CHANNEL
+    products:
+      product_id: ARTICLE_NO
+      product_name: ARTICLE_DESC
+      category: DEPT
+      subcategory: CLASS
+      brand: BRAND_NM
+      price: MRP
+      active_status: IS_ACTIVE
+    transactions:
+      transaction_id: LINE_ID
+      order_id: BILL_NO
+      customer_id: CUST_ID
+      product_id: ARTICLE_NO
+      store_id: SITE_CD
+      transaction_date: BILL_DT
+      quantity: QTY
+      unit_price: MRP
+      discount: DISC_AMT
+      net_amount: NET_SALES
+      sales_channel: CHANNEL
+
+synthetic:
+  # Not used when source.type != synthetic
+  n_customers: 0
+
+quality:
+  # Re-baseline after profiling real data. Start strict and relax only with sign-off.
+  default_thresholds:
+    critical: 0.02
+    high: 0.05
+    medium: 0.15
+
+split:
+  validation_days: 30
+  test_days: 60
+
+recommendation:
+  # Must be agreed with merchandising / CRM before any activation
+  excluded_categories: []
+  excluded_brands: []
+  blocked_category_pairs: []
+
+mlflow:
+  experiment_name: retail-cross-sell-intelligence-client
+  databricks_experiment_path: /Shared/retail-cross-sell-intelligence-client
+
+activation:
+  mode: simulation

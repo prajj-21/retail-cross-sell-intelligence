@@ -1,0 +1,81 @@
+# Lakeflow Job — RCSI · 2 · Model training
+# Serverless compute; each task runs one idempotent pipeline stage from the rcsi wheel.
+# All tasks share the job run id so monitoring.pipeline_runs groups them.
+resources:
+  jobs:
+    rcsi_training_job:
+      name: "RCSI · 2 · Model training"
+      description: "Validate -> Silver -> EDA -> features -> train/tune/evaluate -> select -> register (@champion). Serving endpoint is deployed by the separate manual job rcsi_serving_deploy_job."
+      tags:
+        project: retail-cross-sell-intelligence
+        poc: synthetic-data
+      max_concurrent_runs: 1
+      email_notifications:
+        on_failure:
+          - ${var.notification_email}
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "4"
+            dependencies:
+              - ../dist/*.whl
+              - databricks-sdk>=0.30
+      tasks:
+        - task_key: assess_bronze
+          environment_key: default
+          max_retries: 0
+          min_retry_interval_millis: 60000
+          python_wheel_task:
+            package_name: rcsi
+            entry_point: rcsi-pipeline
+            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--stages", "assess_bronze", "--run-id", "{{job.run_id}}"]
+        - task_key: prepare_silver
+          depends_on:
+            - task_key: assess_bronze
+          environment_key: default
+          max_retries: 1
+          min_retry_interval_millis: 60000
+          python_wheel_task:
+            package_name: rcsi
+            entry_point: rcsi-pipeline
+            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--stages", "prepare_silver", "--run-id", "{{job.run_id}}"]
+        - task_key: assess_silver
+          depends_on:
+            - task_key: prepare_silver
+          environment_key: default
+          max_retries: 0
+          min_retry_interval_millis: 60000
+          python_wheel_task:
+            package_name: rcsi
+            entry_point: rcsi-pipeline
+            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--stages", "assess_silver", "--run-id", "{{job.run_id}}"]
+        - task_key: eda
+          depends_on:
+            - task_key: assess_silver
+          environment_key: default
+          max_retries: 1
+          min_retry_interval_millis: 60000
+          python_wheel_task:
+            package_name: rcsi
+            entry_point: rcsi-pipeline
+            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--stages", "eda", "--run-id", "{{job.run_id}}"]
+        - task_key: features
+          depends_on:
+            - task_key: assess_silver
+          environment_key: default
+          max_retries: 1
+          min_retry_interval_millis: 60000
+          python_wheel_task:
+            package_name: rcsi
+            entry_point: rcsi-pipeline
+            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--stages", "features", "--run-id", "{{job.run_id}}"]
+        - task_key: train
+          depends_on:
+            - task_key: features
+          environment_key: default
+          max_retries: 0
+          min_retry_interval_millis: 60000
+          python_wheel_task:
+            package_name: rcsi
+            entry_point: rcsi-pipeline
+            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--stages", "train", "--run-id", "{{job.run_id}}"]

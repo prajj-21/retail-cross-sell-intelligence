@@ -1,0 +1,45 @@
+# Lakeflow Job — RCSI · 4 · Monitoring
+# Serverless compute; each task runs one idempotent pipeline stage from the rcsi wheel.
+# All tasks share the job run id so monitoring.pipeline_runs groups them.
+resources:
+  jobs:
+    rcsi_monitoring_job:
+      name: "RCSI · 4 · Monitoring"
+      description: "Data quality assessment -> feature, prediction and coverage drift -> monitoring tables."
+      tags:
+        project: retail-cross-sell-intelligence
+        poc: synthetic-data
+      max_concurrent_runs: 1
+      email_notifications:
+        on_failure:
+          - ${var.notification_email}
+      schedule:
+        quartz_cron_expression: "0 30 6 * * ?"
+        timezone_id: Asia/Kolkata
+        pause_status: PAUSED          # enable after the POC demo
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "4"
+            dependencies:
+              - ../dist/*.whl
+              - databricks-sdk>=0.30
+      tasks:
+        - task_key: assess_silver
+          environment_key: default
+          max_retries: 0
+          min_retry_interval_millis: 60000
+          python_wheel_task:
+            package_name: rcsi
+            entry_point: rcsi-pipeline
+            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--stages", "assess_silver", "--run-id", "{{job.run_id}}"]
+        - task_key: monitoring
+          depends_on:
+            - task_key: assess_silver
+          environment_key: default
+          max_retries: 1
+          min_retry_interval_millis: 60000
+          python_wheel_task:
+            package_name: rcsi
+            entry_point: rcsi-pipeline
+            parameters: ["--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--backend", "databricks", "--catalog", "${var.catalog}", "--stages", "monitoring", "--run-id", "{{job.run_id}}"]

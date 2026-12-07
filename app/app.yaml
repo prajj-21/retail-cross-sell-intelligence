@@ -1,0 +1,20 @@
+# Databricks Apps runtime configuration.
+# Deploy with the bundle (databricks.yml -> resources/app.app.yml) after running scripts/package_app.sh,
+# which vendors src/rcsi and configs/ into app/_vendor/ (the app container only receives this folder).
+command: ["streamlit", "run", "app.py"]
+env:
+  - name: RCSI_CONFIG
+    value: "demo"
+  - name: RCSI_STORAGE_BACKEND
+    value: "databricks_sql"          # read Unity Catalog tables through a SQL warehouse
+  - name: DATABRICKS_WAREHOUSE_ID
+    valueFrom: sql-warehouse          # app resource key (declared in resources/app.app.yml)
+  - name: RCSI_CATALOG
+    value: "retail_cross_sell_demo"   # must match the bundle variable `catalog`
+  # Enable after deploying the endpoint and uncommenting the resource in resources/app.app.yml:
+  # - name: RCSI_SERVING_ENDPOINT
+  #   valueFrom: serving-endpoint
+  - name: MLFLOW_TRACKING_URI
+    value: "databricks"
+  - name: MLFLOW_REGISTRY_URI
+    value: "databricks-uc"

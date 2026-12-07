@@ -1,0 +1,12 @@
+# Databricks Apps runtime pre-installs streamlit; versions pinned to what was tested locally where needed.
+streamlit>=1.38
+plotly>=5.20
+pandas>=2.1
+numpy>=1.26
+scipy>=1.11
+pyarrow>=14
+pyyaml>=6
+mlflow-skinny>=2.16
+databricks-sdk>=0.30
+databricks-sql-connector>=3.0
+requests>=2.31

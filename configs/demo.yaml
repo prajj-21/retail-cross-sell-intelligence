@@ -1,0 +1,186 @@
+# =============================================================================
+# Retail Cross-Sell Intelligence — DEMO configuration (default volumes)
+# Independent internal POC. Synthetic data only. No client data.
+# Every value here can be overridden per environment; nothing is hardcoded in
+# the pipeline modules.
+# =============================================================================
+
+project:
+  name: retail-cross-sell-intelligence
+  environment: demo
+
+storage:
+  # local      -> Parquet files under local_root/<catalog>/<schema>/<table>.parquet
+  # databricks -> Delta tables in Unity Catalog: <catalog>.<schema>.<table> (Spark)
+  backend: ${RCSI_STORAGE_BACKEND:local}
+  local_root: ${RCSI_LOCAL_ROOT:./lakehouse}
+  catalog: ${RCSI_CATALOG:retail_cross_sell_demo}
+  schemas:
+    landing: landing          # where the synthetic "source system" writes
+    bronze: bronze
+    silver: silver
+    gold: gold
+    ml: ml
+    serving: serving
+    monitoring: monitoring
+
+source:
+  # synthetic -> tables produced by data_generator (landing schema)
+  # delta     -> existing Databricks/Delta tables (fully-qualified names below)
+  # files     -> CSV or Parquet files (path per entity below)
+  type: synthetic
+  file_format: parquet
+  # entity -> physical table / file. For "synthetic" these are landing table names.
+  tables:
+    customers: customers
+    products: products
+    transactions: transactions
+    stores: stores
+    inventory: inventory
+    returns: returns
+    engagement: engagement
+  # entity -> {contract_column: source_column}. Empty = names already match contract.
+  column_mapping: {}
+
+synthetic:
+  seed: 42
+  n_customers: 10000
+  n_products: 500
+  n_stores: 20                 # includes 1 online fulfilment "store"
+  target_transaction_lines: 100000
+  start_date: "2025-12-01"
+  months: 12
+  new_customer_share: 0.15     # customers registering during the 12-month window
+  new_product_share: 0.08      # products launched in the last 60 days (cold-start)
+  inactive_product_share: 0.05
+  quality_issues:
+    duplicate_transaction_rate: 0.005
+    null_customer_rate: 0.002
+    invalid_quantity_rate: 0.002
+    invalid_product_fk_rate: 0.0015
+    negative_amount_rate: 0.001
+    duplicate_customer_rate: 0.003
+    missing_city_rate: 0.01
+    inconsistent_category_rate: 0.10
+    duplicate_product_rows: 2
+
+quality:
+  # Each rule has a severity. A "critical" rule whose failure_pct exceeds its
+  # threshold stops dependent processing (QualityGateError).
+  default_thresholds:
+    critical: 0.05     # 5% failing records on a critical rule => stop
+    high: 0.10
+    medium: 0.20
+  freshness_max_days: 45
+  stop_on_critical: true
+
+features:
+  recency_half_life_days: 90        # exponential decay for interaction weights
+  engagement_weights: {view: 0.1, wishlist: 0.3, add_to_cart: 0.5}
+  use_engagement_in_interactions: true
+  purchase_weight: 1.0
+  return_penalty: 1.0               # returned quantity subtracts from interaction strength
+
+split:
+  # Chronological: [history ... | validation (val_days) | test (test_days)]
+  validation_days: 30
+  test_days: 60
+
+models:
+  enabled: [popularity, association, als, hybrid]
+  popularity:
+    lookback_days: 90
+  association:
+    basket_level: order             # order | customer
+    min_pair_count: 4
+    min_confidence: 0.02
+    min_lift: 1.1
+    subcategory_backoff_weight: 0.5
+    max_rules_per_antecedent: 50
+  als:
+    factors: 32
+    regularization: 0.1
+    alpha: 20.0
+    iterations: 12
+    seed: 7
+    tuning_grid:
+      factors: [16, 32]
+      regularization: [0.05, 0.5]
+      alpha: [10.0, 40.0]
+  hybrid:
+    weights: {als: 0.45, association: 0.35, popularity: 0.05, category_affinity: 0.15}
+    tuning_grid:
+      - {als: 0.45, association: 0.35, popularity: 0.05, category_affinity: 0.15}
+      - {als: 0.30, association: 0.50, popularity: 0.05, category_affinity: 0.15}
+      - {als: 0.60, association: 0.25, popularity: 0.05, category_affinity: 0.10}
+      - {als: 0.35, association: 0.35, popularity: 0.00, category_affinity: 0.30}
+      - {als: 0.30, association: 0.30, popularity: 0.30, category_affinity: 0.10}
+      - {als: 0.25, association: 0.25, popularity: 0.45, category_affinity: 0.05}
+      - {als: 0.20, association: 0.35, popularity: 0.40, category_affinity: 0.05}
+  candidates:
+    als_top_n: 100
+    association_top_n: 100
+    popularity_top_n: 50
+
+evaluation:
+  k_values: [5, 10]
+  primary_metric: ndcg_at_10        # selection is done on the VALIDATION window
+  guardrails:
+    min_customer_coverage: 0.95
+    min_catalog_coverage: 0.05
+  apply_availability_filter: false  # inventory is a current snapshot -> would leak into the past
+  max_eval_customers: null          # null = all eligible customers
+
+recommendation:
+  top_k: 10
+  valid_days: 7
+  exclude_purchased: true           # cross-sell: do not re-recommend owned products
+  exclude_inactive_products: true
+  require_availability: true
+  max_per_subcategory: 2            # diversity constraint
+  min_history_orders_for_personalisation: 1
+  excluded_categories: []           # e.g. ["Beauty & Fragrance"]
+  excluded_brands: []
+  # Rules between these category pairs are considered irrelevant cross-sell and dropped
+  blocked_category_pairs:
+    - ["Socks & Innerwear", "Ethnic Wear"]
+    - ["Beauty & Fragrance", "Socks & Innerwear"]
+
+mlflow:
+  local_tracking_uri: ${RCSI_MLFLOW_URI:sqlite:///lakehouse/mlflow.db}
+  local_artifact_root: ${RCSI_MLFLOW_ARTIFACTS:./lakehouse/mlartifacts}
+  experiment_name: retail-cross-sell-intelligence
+  databricks_experiment_path: /Shared/retail-cross-sell-intelligence
+  model_name: cross_sell_recommender     # UC: <catalog>.ml.cross_sell_recommender
+  champion_alias: champion
+
+serving:
+  endpoint_name: rcsi-cross-sell-recommender
+  workload_size: Small
+  scale_to_zero_enabled: true
+  default_top_k: 10
+  max_top_k: 50
+  local_port: 8765
+
+monitoring:
+  psi_bins: 10
+  psi_warn: 0.10
+  psi_alert: 0.25
+  js_warn: 0.05
+  js_alert: 0.15
+  drift_features: [recency_days, frequency_orders, monetary_value, avg_order_value,
+                   discount_sensitivity, online_share, tenure_days, distinct_categories]
+  categorical_drift_features: [top_category, preferred_channel_observed]
+  coverage_drop_alert: 0.10
+  simulated_drift:
+    monetary_multiplier: 1.45
+    discount_shift: 0.20
+    online_share_shift: 0.25
+
+activation:
+  mode: simulation                   # simulation only. "live" is intentionally not implemented.
+  default_min_rank: 3
+  channels: [whatsapp, email, crm_export]
+  message_templates:
+    whatsapp: "Hi {first_name}, since you picked up {anchor_item}, we think {product_name} ({category}) would go well with it. Explore it at your nearest store or online."
+    email: "Complete your look: {product_name} — selected for you based on your recent {anchor_category} purchase."

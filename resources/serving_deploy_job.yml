@@ -1,0 +1,30 @@
+# Lakeflow Job — RCSI · 5 · Deploy Model Serving endpoint (manual, billable)
+# MANUAL job: never scheduled. The endpoint it creates is billed while it has running capacity (scale-to-zero is on).
+# All tasks share the job run id so monitoring.pipeline_runs groups them.
+resources:
+  jobs:
+    rcsi_serving_deploy_job:
+      name: "RCSI · 5 · Deploy Model Serving endpoint (manual, billable)"
+      description: "Creates/updates the Model Serving endpoint for the @champion model. Run manually only when online inference is needed; delete the endpoint afterwards to stop charges."
+      tags:
+        project: retail-cross-sell-intelligence
+        poc: synthetic-data
+      max_concurrent_runs: 1
+      email_notifications:
+        on_failure:
+          - ${var.notification_email}
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "4"
+            dependencies:
+              - ../dist/*.whl
+              - databricks-sdk>=0.30
+      tasks:
+        - task_key: deploy_serving_endpoint
+          environment_key: default
+          max_retries: 0
+          python_wheel_task:
+            package_name: rcsi
+            entry_point: rcsi-serving
+            parameters: ["deploy", "--config", "${workspace.file_path}/configs/${var.config_name}.yaml", "--catalog", "${var.catalog}"]
