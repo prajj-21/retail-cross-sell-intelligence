@@ -113,19 +113,37 @@ def stage_monitoring(ctx):
         r.message = str(df.groupby("scenario")["status"].value_counts().to_dict())
 
 
+def stage_export_app_snapshot(ctx):
+    """Copy result tables to a UC volume so the Databricks App can read them without a SQL warehouse."""
+    from .common.storage import export_snapshot, snapshot_root
+    with ctx.task("export_app_snapshot") as r:
+        if ctx.cfg.get("storage.backend") != "databricks" or not ctx.cfg.get("app_snapshot.enabled", True):
+            r.message = "skipped: only needed on Databricks (local app reads the lakehouse directly)"
+            return
+        cat, sch = ctx.store.catalog, ctx.store.schema_name("serving")
+        vol = ctx.cfg.get("app_snapshot.volume", "app_snapshot")
+        ctx.store.spark.sql(f"CREATE VOLUME IF NOT EXISTS {cat}.{sch}.{vol}")
+        layers = [l for l in ["landing", "silver", "gold", "ml", "serving", "monitoring"]]
+        counts = export_snapshot(ctx.store, snapshot_root(ctx.cfg), layers)
+        r.rows_out = sum(counts.values())
+        r.message = f"{len(counts)} tables -> {snapshot_root(ctx.cfg)}"
+
+
 STAGES = {
     "setup": stage_setup, "generate_data": stage_generate_data, "ingest_bronze": stage_ingest_bronze,
     "assess_bronze": stage_assess_bronze, "prepare_silver": stage_prepare_silver,
     "assess_silver": stage_assess_silver, "eda": stage_eda, "features": stage_features, "train": stage_train,
     "batch_inference": stage_batch_inference, "activation": stage_activation, "monitoring": stage_monitoring,
+    "export_app_snapshot": stage_export_app_snapshot,
 }
 JOBS = {
     "setup": ["setup", "generate_data", "ingest_bronze"],
     "training": ["assess_bronze", "prepare_silver", "assess_silver", "eda", "features", "train"],
     "inference": ["assess_bronze", "prepare_silver", "assess_silver", "features", "batch_inference", "activation"],
-    "monitoring": ["assess_silver", "monitoring"],
+    "monitoring": ["assess_silver", "monitoring", "export_app_snapshot"],
 }
-JOBS["all"] = JOBS["setup"] + JOBS["training"] + ["batch_inference", "activation", "monitoring"]
+JOBS["inference"].append("export_app_snapshot")
+JOBS["all"] = JOBS["setup"] + JOBS["training"] + ["batch_inference", "activation", "monitoring", "export_app_snapshot"]
 
 
 def run(config: str, job: str = "all", stages: list[str] | None = None, run_id: str | None = None,

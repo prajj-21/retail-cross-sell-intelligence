@@ -28,13 +28,17 @@ from rcsi.common.storage import TableNotFoundError, get_store  # noqa: E402
 
 @st.cache_resource(show_spinner=False)
 def get_cfg():
-    return load_config(os.environ.get("RCSI_CONFIG", "demo"))
+    cfg = load_config(os.environ.get("RCSI_CONFIG", "demo"))
+    # Inside a Databricks App, MLflow/registry calls must target the workspace (UC), not a local store
+    if os.environ.get("RCSI_STORAGE_BACKEND", "").startswith("databricks"):
+        cfg = cfg.with_overrides({"storage": {"backend": "databricks"}})
+    return cfg
 
 
 @st.cache_resource(show_spinner=False)
 def store():
     cfg = get_cfg()
-    backend = os.environ.get("RCSI_STORAGE_BACKEND", cfg.get("storage.backend", "local"))
+    backend = os.environ.get("RCSI_STORAGE_BACKEND") or cfg.get("storage.backend", "local")
     return get_store(cfg, backend=backend)
 
 

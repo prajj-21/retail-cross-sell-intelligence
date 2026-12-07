@@ -36,12 +36,13 @@ print(txt)
 # COMMAND ----------
 
 print(f"""Next steps in the UI (creating the app is free; a RUNNING app is billed per hour):
-1. Compute -> Apps -> Create app -> Create a custom app. Name: rcsi-<yourname> (lowercase, hyphens, <= 30 chars)
-2. App resources -> Add resource -> SQL warehouse -> pick a warehouse -> permission 'Can use'
-   -> resource key MUST be:  sql-warehouse
-3. Create, then Deploy -> source code path:  {APP}
-4. Grant the app's service principal read access (run in SQL editor; principal name is shown on the app page):
-   GRANT USE CATALOG ON CATALOG {CATALOG} TO `<app-service-principal>`;   -- may already be granted in a shared catalog
-   GRANT USE SCHEMA, SELECT ON SCHEMA {CATALOG}.{PFX}silver TO `<app-service-principal>`;   -- repeat for {PFX}gold, {PFX}ml, {PFX}serving, {PFX}monitoring
-   GRANT EXECUTE ON MODEL {CATALOG}.{PFX}ml.cross_sell_recommender TO `<app-service-principal>`;   -- for live in-app inference
+0. Make sure 99_bootstrap ran the 'export_app_snapshot' stage (it writes the tables the app shows to
+   /Volumes/{CATALOG}/{PFX}serving/app_snapshot). No SQL warehouse is needed.
+1. Compute -> Apps -> your app -> Settings. Leave 'Git repository URL' EMPTY.
+2. Resources -> Add resource -> Unity Catalog volume -> {CATALOG}.{PFX}serving.app_snapshot
+   -> permission 'Can read' -> resource key: snapshot-volume   (remove any SQL warehouse resource)
+3. Deploy -> source code path:  {APP}
+4. Optional, for the Studio's live model mode (run in SQL editor; principal is shown on the app page):
+   GRANT EXECUTE ON MODEL {CATALOG}.{PFX}ml.cross_sell_recommender TO `<app-service-principal>`;
+   Without it, use the Studio's 'Precomputed batch results' mode.
 5. After the demo: Apps -> your app -> Stop  (stops the hourly charge)""")

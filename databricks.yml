@@ -32,7 +32,9 @@ variables:
     description: Config file under configs/ (demo | smoke_test | client)
     default: demo
   warehouse_id:
+    default: ""
     description: >-
+      OPTIONAL (only if the app reads through a SQL warehouse).
       ID of an existing SQL warehouse the app uses to read tables. Find it with
       `databricks warehouses list` and pass --var="warehouse_id=<id>".
   serving_endpoint_name:

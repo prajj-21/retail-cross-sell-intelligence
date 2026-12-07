@@ -226,6 +226,64 @@ class DatabricksSqlStore(TableStore):
         return sorted(df["tableName"].tolist()) if len(df) else []
 
 
+class VolumeSnapshotStore(TableStore):
+    """Read-only store over a Parquet snapshot in a Unity Catalog volume, via the Files API.
+
+    Lets the Databricks App work WITHOUT a SQL warehouse: the pipeline's ``export_app_snapshot``
+    stage writes <volume>/<catalog>/<schema>/<table>.parquet; the app downloads files on demand.
+    Requires the app to have READ VOLUME on the volume (add it as an app resource).
+    """
+
+    def __init__(self, root: str, catalog: str, schemas: dict[str, str], client=None):
+        super().__init__(catalog, schemas)
+        self.root = root.rstrip("/")
+        if client is None:
+            from databricks.sdk import WorkspaceClient  # type: ignore
+            client = WorkspaceClient()
+        self.w = client
+
+    def _dir(self, layer: str) -> str:
+        return f"{self.root}/{self.catalog}/{self.schema_name(layer)}"
+
+    def read(self, layer, name, columns=None):
+        import io
+        path = f"{self._dir(layer)}/{name}.parquet"
+        try:
+            data = self.w.files.download(path).contents.read()
+        except Exception as exc:  # noqa: BLE001
+            if "NOT_FOUND" in str(exc) or "404" in str(exc) or "does not exist" in str(exc).lower():
+                raise TableNotFoundError(f"{self.fqn(layer, name)} (snapshot {path})") from exc
+            raise
+        return clean_attrs(pd.read_parquet(io.BytesIO(data), columns=list(columns) if columns else None))
+
+    def write(self, df, layer, name, mode="overwrite"):
+        raise PermissionError("VolumeSnapshotStore is read-only (used by the app).")
+
+    def exists(self, layer, name):
+        return name in self.list_tables(layer)
+
+    def list_tables(self, layer):
+        try:
+            entries = self.w.files.list_directory_contents(self._dir(layer))
+            return sorted(e.name[:-8] for e in entries if e.name and e.name.endswith(".parquet"))
+        except Exception:  # noqa: BLE001
+            return []
+
+
+def export_snapshot(store: TableStore, root: str, layers: list[str]) -> dict[str, int]:
+    """Copy every table of ``layers`` to <root>/<catalog>/<schema>/<table>.parquet (direct writes,
+    no rename, so it works on volume paths)."""
+    out = {}
+    for layer in layers:
+        d = Path(root) / store.catalog / store.schema_name(layer)
+        d.mkdir(parents=True, exist_ok=True)
+        for t in store.list_tables(layer):
+            df = store.read(layer, t)
+            to_parquet_safe(df, d / f"{t}.parquet")
+            out[f"{layer}.{t}"] = len(df)
+    return out
+
+
 def get_store(cfg: Config, backend: str | None = None, spark=None) -> TableStore:
     backend = backend or cfg.get("storage.backend", "local")
     catalog = cfg.require("storage.catalog")
@@ -236,4 +294,12 @@ def get_store(cfg: Config, backend: str | None = None, spark=None) -> TableStore
         return DatabricksSparkStore(catalog, schemas, spark=spark)
     if backend == "databricks_sql":
         return DatabricksSqlStore(catalog, schemas)
+    if backend == "databricks_volume":
+        return VolumeSnapshotStore(snapshot_root(cfg), catalog, schemas)
     raise ValueError(f"Unknown storage backend '{backend}'")
+
+
+def snapshot_root(cfg: Config) -> str:
+    """/Volumes/<catalog>/<serving schema>/<volume name> — where the app snapshot lives."""
+    vol = cfg.get("app_snapshot.volume", "app_snapshot")
+    return f"/Volumes/{cfg.require('storage.catalog')}/{cfg.get('storage.schemas.serving')}/{vol}"

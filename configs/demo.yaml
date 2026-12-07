@@ -178,6 +178,11 @@ monitoring:
     discount_shift: 0.20
     online_share_shift: 0.25
 
+app_snapshot:
+  # The Databricks App can read a Parquet snapshot in a UC volume instead of using a SQL warehouse.
+  enabled: true
+  volume: app_snapshot          # -> /Volumes/<catalog>/<prefix>serving/app_snapshot
+
 activation:
   mode: simulation                   # simulation only. "live" is intentionally not implemented.
   default_min_rank: 3

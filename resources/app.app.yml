@@ -10,11 +10,18 @@ resources:
       description: "Retail Cross-Sell Intelligence — internal POC on synthetic data"
       source_code_path: ../app
       resources:
-        - name: sql-warehouse
-          description: SQL warehouse for reading Unity Catalog tables
-          sql_warehouse:
-            id: ${var.warehouse_id}
-            permission: CAN_USE
+        # Default: the app reads a Parquet snapshot from a UC volume (no SQL warehouse needed).
+        - name: snapshot-volume
+          description: Parquet snapshot of POC tables written by the export_app_snapshot stage
+          uc_securable:
+            securable_full_name: ${var.catalog}.${var.schema_prefix}serving.app_snapshot
+            securable_type: VOLUME
+            permission: READ_VOLUME
+        # Alternative: SQL warehouse (set RCSI_STORAGE_BACKEND=databricks_sql in app/app.yaml)
+        # - name: sql-warehouse
+        #   sql_warehouse:
+        #     id: ${var.warehouse_id}
+        #     permission: CAN_USE
         # Optional — only after rcsi_serving_deploy_job has created the endpoint:
         # - name: serving-endpoint
         #   serving_endpoint:

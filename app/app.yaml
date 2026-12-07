@@ -5,10 +5,14 @@ command: ["streamlit", "run", "app.py"]
 env:
   - name: RCSI_CONFIG
     value: "demo"
+  # Default: read the Parquet snapshot in the UC volume (no SQL warehouse needed).
+  # App resource required: Unity Catalog volume <catalog>.<prefix>serving.app_snapshot, permission "Can read".
   - name: RCSI_STORAGE_BACKEND
-    value: "databricks_sql"          # read Unity Catalog tables through a SQL warehouse
-  - name: DATABRICKS_WAREHOUSE_ID
-    valueFrom: sql-warehouse          # app resource key (declared in resources/app.app.yml)
+    value: "databricks_volume"
+  # Alternative with a SQL warehouse: set the value above to "databricks_sql", add a SQL warehouse
+  # resource with key sql-warehouse, and uncomment:
+  # - name: DATABRICKS_WAREHOUSE_ID
+  #   valueFrom: sql-warehouse
   - name: RCSI_CATALOG
     value: "retail_cross_sell_demo"   # must match the catalog the pipeline wrote to
   - name: RCSI_SCHEMA_PREFIX
